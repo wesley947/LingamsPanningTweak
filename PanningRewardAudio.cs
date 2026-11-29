@@ -107,6 +107,30 @@ internal static class AudiblePanningRewardsPatch
                 byEntity.World.Logger.Warning("[Panning Tweak] Reward sound playback: " + ex.Message);
             }
         }
+        // Vanilla water-entry splashes fire when an item crosses into water.
+        // Panning instead spawns a rejected reward at the player's feet,
+        // which are already in water; that transition can be missed.
+        // Reuse the same smallsplash asset as vanilla and let the audio
+        // engine randomize its pitch. Never play on successful collection.
+        if (!collected && listener != null)
+        {
+            try
+            {
+                var fluid = byEntity.World.BlockAccessor.GetBlock(
+                    byEntity.Pos.AsBlockPos, BlockLayersAccess.Fluid);
+                if (fluid != null && string.Equals(fluid.LiquidCode, "water", StringComparison.OrdinalIgnoreCase))
+                {
+                    byEntity.World.PlaySoundFor(
+                        new AssetLocation("sounds/environment/smallsplash"),
+                        listener, randomizePitch: true, range: 24f, volume: 0.85f);
+                }
+            }
+            catch (Exception ex)
+            {
+                byEntity.World.Logger.Warning("[Panning Tweak] Water reward splash: " + ex.Message);
+            }
+        }
+
         return collected;
     }
 }
