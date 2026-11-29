@@ -40,6 +40,15 @@ internal static class AudiblePanningRewardsPatch
     private static PanningStreak GetStreak(EntityPlayer player) =>
         Streaks.GetValue(player, _ => new PanningStreak());
 
+    internal static void ClearStreak(EntityPlayer player)
+    {
+        if (player != null && Streaks.TryGetValue(player, out var streak))
+        {
+            streak.ProducedReward = false;
+            streak.EmptyPans = 0;
+        }
+    }
+
     // CreateDrop is invoked by vanilla once for each fully completed pan
     // (server side). The existing TryGive wrapper marks the result as reward.
     // Postfix then distinguishes a genuinely empty roll from an item dropped
