@@ -92,15 +92,16 @@ internal static class AudiblePanningRewardsPatch
         // or interfere with the subsequent vanilla dropped-item behavior.
         bool collected = inventory.TryGiveItemstack(reward, slotNotifyEffect);
 
-        // A missing/undefined item sound means silence rather than a substitute.
-        // Server-side PlaySoundFor targets the panner, not everyone nearby.
-        if (listener != null && placement.HasValue)
+        // Play the item's real inventory-place sound ONLY if it entered
+        // the inventory. A dropped reward should be a surprise; the splash
+        // is the sole extra alert when it lands in water.
+        // Missing/undefined item sounds remain silent. Server-side
+        // PlaySoundFor targets the panner, not everyone nearby.
+        if (collected && listener != null && placement.HasValue)
         {
             try
             {
-                // 50% louder on a dropped reward, conservatively capped.
-                float volume = collected ? 0.65f : 1.0f;
-                byEntity.World.PlaySoundFor(placement.Value, listener, volume);
+                byEntity.World.PlaySoundFor(placement.Value, listener, 0.65f);
             }
             catch (Exception ex)
             {
