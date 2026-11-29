@@ -5,8 +5,8 @@
   "authors": [
     "Lingam"
   ],
-  "description": "Improved panning, Wading Stability, and audible panning rewards.",
-  "version": "1.2.0-pre.3",
+  "description": "Improved panning, Wading Stability, and audible rewards (RC1 splash test).",
+  "version": "1.2.0-rc.1",
   "side": "Universal",
   "dependencies": {
     "game": "1.23.0-pre.2",

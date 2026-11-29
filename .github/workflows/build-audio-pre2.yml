@@ -1,9 +1,9 @@
-name: Build Splash-Only Drop Rewards for VS 1.23 Pre2
+name: Build Audible Panning Rewards RC1 (VS 1.23 Pre2)
 
 on:
   push:
     branches:
-      - feature/1.23-splash-only-on-drop
+      - test/1.23-audible-rc1
   workflow_dispatch:
 
 permissions:
@@ -54,13 +54,13 @@ jobs:
           Copy-Item -LiteralPath $dll.FullName -Destination (Join-Path $stage 'LingamsPanningTweak.dll')
           Copy-Item -LiteralPath '.\modinfo.json' -Destination $stage
           Copy-Item -LiteralPath '.\modicon.png' -Destination $stage
-          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath '.\lingamspanningtweak_1.2.0-pre.3_vs1.23.0-pre.2.zip' -Force
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath '.\lingamspanningtweak_1.2.0-rc.1_vs1.23.0-pre.2.zip' -Force
 
       - name: Upload prerelease ZIP artifact
         uses: actions/upload-artifact@v4
         with:
-          name: lingamspanningtweak-1.2.0-pre.3-vs1.23.0-pre.2
-          path: lingamspanningtweak_1.2.0-pre.3_vs1.23.0-pre.2.zip
+          name: lingamspanningtweak-1.2.0-rc.1-vs1.23.0-pre.2
+          path: lingamspanningtweak_1.2.0-rc.1_vs1.23.0-pre.2.zip
           if-no-files-found: error
 
       # Only publish when the final commit explicitly opts in; normal pushes
@@ -72,17 +72,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = 'v1.2.0-pre.3'
-          $zip = '.\lingamspanningtweak_1.2.0-pre.3_vs1.23.0-pre.2.zip'
-          $title = "Lingam's Panning Tweak v1.2.0-pre.3 (VS 1.23.0-pre.2)"
+          $tag = 'v1.2.0-rc.1'
+          $zip = '.\lingamspanningtweak_1.2.0-rc.1_vs1.23.0-pre.2.zip'
+          $title = "Lingam's Panning Tweak v1.2.0-rc.1 (VS 1.23.0-pre.2)"
           gh release view $tag --json tagName 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) {
             # Metadata-only refresh: retain release/version, replace ZIP asset.
             gh release upload $tag $zip --clobber
             if ($LASTEXITCODE -ne 0) { throw 'Failed to update prerelease ZIP' }
-            gh release edit $tag --title $title --notes-file '.\RELEASE-NOTES-1.2.0-pre.3.md' --prerelease
+            gh release edit $tag --title $title --notes-file '.\RELEASE-NOTES-1.2.0-rc.1.md' --prerelease
             if ($LASTEXITCODE -ne 0) { throw 'Failed to update prerelease notes' }
           } else {
-            gh release create $tag $zip --title $title --notes-file '.\RELEASE-NOTES-1.2.0-pre.3.md' --prerelease --target $env:GITHUB_SHA
+            gh release create $tag $zip --title $title --notes-file '.\RELEASE-NOTES-1.2.0-rc.1.md' --prerelease --target $env:GITHUB_SHA
             if ($LASTEXITCODE -ne 0) { throw 'Failed to create prerelease' }
           }

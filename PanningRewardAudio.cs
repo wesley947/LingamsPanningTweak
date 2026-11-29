@@ -108,27 +108,30 @@ internal static class AudiblePanningRewardsPatch
                 byEntity.World.Logger.Warning("[Panning Tweak] Reward sound playback: " + ex.Message);
             }
         }
-        // Vanilla water-entry splashes fire when an item crosses into water.
-        // Panning instead spawns a rejected reward at the player's feet,
-        // which are already in water; that transition can be missed.
-        // Reuse the same smallsplash asset as vanilla and let the audio
-        // engine randomize its pitch. Never play on successful collection.
+        // Vanilla drops the rejected item at the panning player's feet.
+        // Panning requires standing in water, but the player's rounded block
+        // position may resolve to a non-fluid block even while feet are wet.
+        // In pre.3, testing fluid at Pos.AsBlockPos could silently skip the
+        // splash. RC1 follows vanilla's actual rejected-inventory branch
+        // instead of guessing which block contains the player's feet.
+        // Use only the game's own smallsplash, with vanilla pitch variation.
+        // Never play any item-placement sound for a rejected reward.
         if (!collected && listener != null)
         {
             try
             {
-                var fluid = byEntity.World.BlockAccessor.GetBlock(
-                    byEntity.Pos.AsBlockPos, BlockLayersAccess.Fluid);
-                if (fluid != null && string.Equals(fluid.LiquidCode, "water", StringComparison.OrdinalIgnoreCase))
-                {
-                    byEntity.World.PlaySoundFor(
-                        new AssetLocation("sounds/environment/smallsplash"),
-                        listener, randomizePitch: true, range: 24f, volume: 0.85f);
-                }
+                byEntity.World.PlaySoundFor(
+                    new AssetLocation("sounds/environment/smallsplash"),
+                    listener, randomizePitch: true, range: 24f, volume: 1f);
+
+                // Temporary test-only diagnostic: confirms the audio branch
+                // was reached without touching the original reward item.
+                byEntity.World.Logger.Notification(
+                    "[Panning Tweak RC1] Reward rejected by inventory; vanilla sploosh triggered.");
             }
             catch (Exception ex)
             {
-                byEntity.World.Logger.Warning("[Panning Tweak] Water reward splash: " + ex.Message);
+                byEntity.World.Logger.Warning("[Panning Tweak RC1] Water reward splash: " + ex.Message);
             }
         }
 
