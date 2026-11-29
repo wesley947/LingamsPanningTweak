@@ -28,10 +28,10 @@ jobs:
       shell: pwsh
       run: |
         $ErrorActionPreference = 'Stop'
-        dotnet tool install ilspycmd --tool-path "$env:RUNNER_TEMP\tools"
+        dotnet new tool-manifest
+        dotnet tool install ilspycmd
         if ($LASTEXITCODE -ne 0) {throw 'ilspy install failed'}
-        $ilspy = Join-Path $env:RUNNER_TEMP 'tools\ilspycmd.exe'
-        $source = & $ilspy -t Vintagestory.GameContent.BlockPan "$env:VINTAGE_STORY\Mods\VSSurvivalMod.dll"
+        $source = & dotnet tool run ilspycmd -- -t Vintagestory.GameContent.BlockPan "$env:VINTAGE_STORY\Mods\VSSurvivalMod.dll"
         if ($LASTEXITCODE -ne 0) {throw 'BlockPan decompile failed'}
         $p = Join-Path $env:RUNNER_TEMP 'pan.txt'
         $source | Set-Content $p
@@ -46,6 +46,6 @@ jobs:
           for ($i=$lo; $i -le $hi; $i++) { Write-Host ("L$($i+1): " + $lines[$i]) }
         }
         Write-Host '=== HELD SOUND ATTRIBUTES ==='
-        & $ilspy -t Vintagestory.API.Common.HeldSounds "$env:VINTAGE_STORY\VintagestoryAPI.dll" | Select-String 'InvPlace|InvPickup|Default' | Select-Object -First 20 | ForEach-Object {Write-Host $_.Line}
+        & dotnet tool run ilspycmd -- -t Vintagestory.API.Common.HeldSounds "$env:VINTAGE_STORY\VintagestoryAPI.dll" | Select-String 'InvPlace|InvPickup|Default' | Select-Object -First 20 | ForEach-Object {Write-Host $_.Line}
         Write-Host '=== PLAY SOUND API ==='
-        & $ilspy -t Vintagestory.API.Common.IWorldAccessor "$env:VINTAGE_STORY\VintagestoryAPI.dll" | Select-String 'PlaySoundAt\(' | Select-Object -First 16 | ForEach-Object {Write-Host $_.Line}
+        & dotnet tool run ilspycmd -- -t Vintagestory.API.Common.IWorldAccessor "$env:VINTAGE_STORY\VintagestoryAPI.dll" | Select-String 'PlaySoundAt\(' | Select-Object -First 16 | ForEach-Object {Write-Host $_.Line}
