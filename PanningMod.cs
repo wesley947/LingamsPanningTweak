@@ -158,6 +158,20 @@ public class PanningModSystem : ModSystem
                     ? "Water drift ON: vanilla currents restored."
                     : "Water drift OFF: Wading Stability active. Swimming and submerged currents remain unchanged.");
             });
+
+        // Only consecutive empty pans while a pan remains in the active hand
+        // count toward frustration voices. Moving or dropping it clears the run.
+        api.Event.RegisterGameTickListener(_ =>
+        {
+            foreach (var onlinePlayer in api.World.AllOnlinePlayers)
+            {
+                if (onlinePlayer.Entity is EntityPlayer player &&
+                    player.Player?.InventoryManager?.ActiveHotbarSlot?.Itemstack?.Collectible is not BlockPan)
+                {
+                    AudiblePanningRewardsPatch.ClearStreak(player);
+                }
+            }
+        }, 250);
     }
 
     public override void Dispose()
