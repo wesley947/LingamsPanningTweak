@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Vintagestory.API.Common;
 using Vintagestory.API.Common.Entities;
+using Vintagestory.API.Util;
 using Vintagestory.GameContent;
 
 namespace PanningMod;
@@ -24,6 +26,78 @@ internal static class AudiblePanningRewardsPatch
 
     private static readonly MethodInfo GiveWithAudio = AccessTools.Method(
         typeof(AudiblePanningRewardsPatch), nameof(GiveItemWithAudio));
+
+    // A separate streak for each player's entity, automatically discarded when
+    // that entity unloads. No inventory items, save data, or loot odds changed.
+    private sealed class PanningStreak
+    {
+        public bool ProducedReward;
+        public int EmptyPans;
+    }
+
+    private static readonly ConditionalWeakTable<EntityPlayer, PanningStreak> Streaks = new();
+
+    private static PanningStreak GetStreak(EntityPlayer player) =>
+        Streaks.GetValue(player, _ => new PanningStreak());
+
+    // CreateDrop is invoked by vanilla once for each fully completed pan
+    // (server side). The existing TryGive wrapper marks the result as reward.
+    // Postfix then distinguishes a genuinely empty roll from an item dropped
+    // because the inventory was full.
+    [HarmonyPrefix]
+    private static void BeforeCreateDrop(EntityAgent byEntity)
+    {
+        if (byEntity is EntityPlayer player && byEntity.World.Side == EnumAppSide.Server)
+            GetStreak(player).ProducedReward = false;
+    }
+
+    [HarmonyPostfix]
+    private static void AfterCreateDrop(EntityAgent byEntity)
+    {
+        if (byEntity is not EntityPlayer player || byEntity.World.Side != EnumAppSide.Server)
+            return;
+
+        var streak = GetStreak(player);
+        if (streak.ProducedReward)
+        {
+            streak.EmptyPans = 0;
+            return;
+        }
+
+        // This experimental voice feature is independent of reward sounds.
+        // Default ON for RC3, but each player may opt out persistently.
+        if (!player.WatchedAttributes.GetBool(PanningModSystem.FrustrationAttributeKey, true))
+        {
+            streak.EmptyPans = 0;
+            return;
+        }
+
+        if (streak.EmptyPans < 6) streak.EmptyPans++;
+        EnumTalkType? reaction = streak.EmptyPans switch
+        {
+            3 => EnumTalkType.Smallhurt,
+            4 => EnumTalkType.Hurt,
+            5 => EnumTalkType.Hurt2,
+            _ => null
+        };
+
+        if (!reaction.HasValue) return;
+
+        try
+        {
+            // Actual Seraph voice utility: on the server, Talk broadcasts its
+            // standard voice packet, which clients play using that Seraph's
+            // own voice. No .debug command, damage, or animation is invoked.
+            player.talkUtil?.Talk(reaction.Value);
+            byEntity.World.Logger.Notification(
+                "[Panning Tweak RC3] Empty pans: " + streak.EmptyPans
+                + ", server voice: " + reaction.Value);
+        }
+        catch (Exception ex)
+        {
+            byEntity.World.Logger.Warning("[Panning Tweak RC3] Frustration voice: " + ex.Message);
+        }
+    }
 
     [HarmonyTranspiler]
     private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
@@ -87,6 +161,11 @@ internal static class AudiblePanningRewardsPatch
             byEntity?.World?.Logger?.Warning("[Panning Tweak] Reward sound lookup: " + ex.Message);
         }
 
+        // Count this as a reward even if a full inventory makes vanilla drop
+        // the item into the water. Mark BEFORE the original transfer call.
+        if (byEntity is EntityPlayer panner && byEntity.World.Side == EnumAppSide.Server)
+            GetStreak(panner).ProducedReward = true;
+
         // CRITICAL: exactly the same vanilla inventory method, exactly once.
         // Do not clone/alter the actual reward, modify loot probabilities,
         // or interfere with the subsequent vanilla dropped-item behavior.
@@ -128,11 +207,11 @@ internal static class AudiblePanningRewardsPatch
                 // Temporary test-only diagnostic: confirms the audio branch
                 // was reached without touching the original reward item.
                 byEntity.World.Logger.Notification(
-                    "[Panning Tweak RC2] Reward rejected by inventory; vanilla medium sploosh requested (1.25x).");
+                    "[Panning Tweak RC3] Reward rejected by inventory; vanilla medium sploosh requested (1.25x).");
             }
             catch (Exception ex)
             {
-                byEntity.World.Logger.Warning("[Panning Tweak RC2] Water reward splash: " + ex.Message);
+                byEntity.World.Logger.Warning("[Panning Tweak RC3] Water reward splash: " + ex.Message);
             }
         }
 

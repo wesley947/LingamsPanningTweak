@@ -5,6 +5,7 @@ using Vintagestory.API.Common.Entities;
 using Vintagestory.API.Config;
 using Vintagestory.API.Server;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Util;
 using Vintagestory.GameContent;
 
 namespace PanningMod;
@@ -37,13 +38,14 @@ public class PanningModSystem : ModSystem
 
     internal const string DriftAttributeKey = "lingamspanningtweakWaterDriftOn";
     internal const string SoundsAttributeKey = "lingamspanningtweakRewardSoundsOn";
+    internal const string FrustrationAttributeKey = "lingamspanningtweakFrustrationOn";
 
     public override void StartServerSide(ICoreServerAPI api)
     {
         // /panning is a server command; each player's preference is saved and
         // synchronized via WatchedAttributes to client-side player physics.
         api.ChatCommands.Create("panning")
-            .WithDescription("Lingam's Panning Tweak: drift and reward sounds")
+            .WithDescription("Lingam's Panning Tweak: drift, reward sounds, frustration voices")
             .RequiresPrivilege(Privilege.chat)
             .RequiresPlayer()
             .WithArgs(
@@ -59,10 +61,64 @@ public class PanningModSystem : ModSystem
 
                 bool isDrift = string.Equals(feature, "drift", StringComparison.OrdinalIgnoreCase);
                 bool isSounds = string.Equals(feature, "sounds", StringComparison.OrdinalIgnoreCase);
-                if (!isDrift && !isSounds)
-                    return TextCommandResult.Success("Usage: /panning drift [on|off] or /panning sounds [on|off]");
+                bool isFrustration = string.Equals(feature, "frustration", StringComparison.OrdinalIgnoreCase);
+                if (!isDrift && !isSounds && !isFrustration)
+                    return TextCommandResult.Success(
+                        "Usage: /panning drift [on|off], /panning sounds [on|off], "
+                        + "or /panning frustration [on|off|smallhurt|hurt|hurt2] (RC3 voice test)");
 
                 var attributes = args.Caller.Player.Entity.WatchedAttributes;
+
+                if (isFrustration)
+                {
+                    bool enabled = attributes.GetBool(FrustrationAttributeKey, true);
+                    if (string.IsNullOrEmpty(setting))
+                        return TextCommandResult.Success(
+                            "Panning frustration voices are " + (enabled ? "ON." : "OFF.")
+                            + " Test sounds with /panning frustration smallhurt|hurt|hurt2.");
+
+                    // RC3-only manual audition command: sends the exact same
+                    // server voice event as an actual empty-pan streak.
+                    EnumTalkType? testVoice = setting.ToLowerInvariant() switch
+                    {
+                        "smallhurt" => EnumTalkType.Smallhurt,
+                        "hurt" => EnumTalkType.Hurt,
+                        "hurt2" => EnumTalkType.Hurt2,
+                        _ => null
+                    };
+                    if (testVoice.HasValue)
+                    {
+                        if (args.Caller.Player.Entity is not EntityPlayer panner
+                            || panner.talkUtil == null)
+                            return TextCommandResult.Error("Seraph voice isn't ready yet.");
+
+                        try
+                        {
+                            panner.talkUtil.Talk(testVoice.Value);
+                            return TextCommandResult.Success(
+                                "RC3 voice test: " + testVoice.Value
+                                + " (normal server broadcast; no emote animation).");
+                        }
+                        catch (Exception ex)
+                        {
+                            return TextCommandResult.Error(
+                                "RC3 voice test failed: " + ex.Message);
+                        }
+                    }
+
+                    if (string.Equals(setting, "on", StringComparison.OrdinalIgnoreCase))
+                        enabled = true;
+                    else if (string.Equals(setting, "off", StringComparison.OrdinalIgnoreCase))
+                        enabled = false;
+                    else
+                        return TextCommandResult.Error(
+                            "Usage: /panning frustration [on|off|smallhurt|hurt|hurt2]");
+
+                    attributes.SetBool(FrustrationAttributeKey, enabled);
+                    attributes.MarkPathDirty(FrustrationAttributeKey);
+                    return TextCommandResult.Success(
+                        "Panning frustration voices " + (enabled ? "ON." : "OFF."));
+                }
                 if (isSounds)
                 {
                     bool soundsOn = attributes.GetBool(SoundsAttributeKey, true);
