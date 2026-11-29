@@ -49,3 +49,10 @@ jobs:
         & dotnet tool run ilspycmd -- -t Vintagestory.API.Common.HeldSounds "$env:VINTAGE_STORY\VintagestoryAPI.dll" | Select-String 'InvPlace|InvPickup|Default' | Select-Object -First 20 | ForEach-Object {Write-Host $_.Line}
         Write-Host '=== PLAY SOUND API ==='
         & dotnet tool run ilspycmd -- -t Vintagestory.API.Common.IWorldAccessor "$env:VINTAGE_STORY\VintagestoryAPI.dll" | Select-String 'PlaySoundAt\(' | Select-Object -First 16 | ForEach-Object {Write-Host $_.Line}
+        Write-Host '=== GAME SOUND ASSET PATH CANDIDATES ==='
+        Get-ChildItem -Path "$env:VINTAGE_STORY" -Recurse -File -ErrorAction SilentlyContinue |
+          Where-Object { $_.Name -match 'splash|plop|water|liquid' -and $_.Name -match '\\.(ogg|wav|mp3)$' } |
+          Select-Object -First 65 -ExpandProperty FullName | ForEach-Object { Write-Host $_ }
+        Write-Host '=== ENTITY ITEM WATER SOUND REFERENCES ==='
+        & dotnet tool run ilspycmd -- -t Vintagestory.API.Common.Entities.EntityItem "$env:VINTAGE_STORY\VintagestoryAPI.dll" |
+          Select-String 'splash|water|swim|liquid' | Select-Object -First 30 | ForEach-Object { Write-Host $_.Line }
