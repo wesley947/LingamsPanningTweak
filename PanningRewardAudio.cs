@@ -114,24 +114,25 @@ internal static class AudiblePanningRewardsPatch
         // In pre.3, testing fluid at Pos.AsBlockPos could silently skip the
         // splash. RC1 follows vanilla's actual rejected-inventory branch
         // instead of guessing which block contains the player's feet.
-        // Use only the game's own smallsplash, with vanilla pitch variation.
+        // RC2 uses vanilla mediumsplash with randomized pitch at 1.25x volume.
+        // RC1 smallsplash at 1.0x was too quiet in normal in-game tests.
         // Never play any item-placement sound for a rejected reward.
         if (!collected && listener != null)
         {
             try
             {
                 byEntity.World.PlaySoundFor(
-                    new AssetLocation("sounds/environment/smallsplash"),
-                    listener, randomizePitch: true, range: 24f, volume: 1f);
+                    new AssetLocation("sounds/environment/mediumsplash"),
+                    listener, randomizePitch: true, range: 24f, volume: 1.25f);
 
                 // Temporary test-only diagnostic: confirms the audio branch
                 // was reached without touching the original reward item.
                 byEntity.World.Logger.Notification(
-                    "[Panning Tweak RC1] Reward rejected by inventory; vanilla sploosh triggered.");
+                    "[Panning Tweak RC2] Reward rejected by inventory; vanilla medium sploosh requested (1.25x).");
             }
             catch (Exception ex)
             {
-                byEntity.World.Logger.Warning("[Panning Tweak RC1] Water reward splash: " + ex.Message);
+                byEntity.World.Logger.Warning("[Panning Tweak RC2] Water reward splash: " + ex.Message);
             }
         }
 
