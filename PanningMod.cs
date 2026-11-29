@@ -36,13 +36,14 @@ public class PanningModSystem : ModSystem
     }
 
     internal const string DriftAttributeKey = "lingamspanningtweakWaterDriftOn";
+    internal const string SoundsAttributeKey = "lingamspanningtweakRewardSoundsOn";
 
     public override void StartServerSide(ICoreServerAPI api)
     {
         // /panning is a server command; each player's preference is saved and
         // synchronized via WatchedAttributes to client-side player physics.
         api.ChatCommands.Create("panning")
-            .WithDescription("Lingam's Panning Tweak options")
+            .WithDescription("Lingam's Panning Tweak: drift and reward sounds")
             .RequiresPrivilege(Privilege.chat)
             .RequiresPlayer()
             .WithArgs(
@@ -56,10 +57,30 @@ public class PanningModSystem : ModSystem
                 string feature = args[0] as string;
                 string setting = args[1] as string;
 
-                if (!string.Equals(feature, "drift", StringComparison.OrdinalIgnoreCase))
-                    return TextCommandResult.Success("Usage: /panning drift [on|off]");
+                bool isDrift = string.Equals(feature, "drift", StringComparison.OrdinalIgnoreCase);
+                bool isSounds = string.Equals(feature, "sounds", StringComparison.OrdinalIgnoreCase);
+                if (!isDrift && !isSounds)
+                    return TextCommandResult.Success("Usage: /panning drift [on|off] or /panning sounds [on|off]");
 
                 var attributes = args.Caller.Player.Entity.WatchedAttributes;
+                if (isSounds)
+                {
+                    bool soundsOn = attributes.GetBool(SoundsAttributeKey, true);
+                    if (string.IsNullOrEmpty(setting))
+                        return TextCommandResult.Success("Audible Panning Rewards are " + (soundsOn ? "ON." : "OFF."));
+
+                    if (string.Equals(setting, "on", StringComparison.OrdinalIgnoreCase))
+                        soundsOn = true;
+                    else if (string.Equals(setting, "off", StringComparison.OrdinalIgnoreCase))
+                        soundsOn = false;
+                    else
+                        return TextCommandResult.Error("Usage: /panning sounds [on|off]");
+
+                    attributes.SetBool(SoundsAttributeKey, soundsOn);
+                    attributes.MarkPathDirty(SoundsAttributeKey);
+                    return TextCommandResult.Success("Audible Panning Rewards " + (soundsOn ? "ON." : "OFF."));
+                }
+
                 bool driftOn = attributes.GetBool(DriftAttributeKey, false);
 
                 if (string.IsNullOrEmpty(setting))
