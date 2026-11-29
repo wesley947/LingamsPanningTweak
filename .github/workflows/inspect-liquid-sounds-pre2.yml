@@ -1,0 +1,51 @@
+name: Inspect vanilla item water sounds Pre2
+
+on:
+  push:
+    branches:
+      - feature/1.23-reward-water-splash
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Download Pre2 assemblies and inspect vanilla water item physics
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://cdn.vintagestory.at/gamefiles/pre/vs_server_win-x64_1.23.0-pre.2.zip'
+          $path = Join-Path $env:RUNNER_TEMP 'vs.zip'
+          $folder = Join-Path $env:RUNNER_TEMP 'vs'
+          Invoke-WebRequest $url -OutFile $path
+          Expand-Archive -LiteralPath $path -DestinationPath $folder -Force
+          $a = Get-ChildItem $folder -Filter VintagestoryAPI.dll -Recurse -File | Select-Object -First 1
+          if (-not $a) { throw 'no API assembly' }
+          $game = $a.DirectoryName
+          dotnet new tool-manifest
+          dotnet tool install ilspycmd
+          if ($LASTEXITCODE -ne 0) { throw 'tool installation failed' }
+          foreach ($type in @('Vintagestory.API.Common.EntityItem', 'Vintagestory.API.Common.EntityBehaviorPassivePhysics')) {
+            Write-Host "====== $type ======"
+            $src = & dotnet tool run ilspycmd -- -t $type "$game\VintagestoryAPI.dll"
+            if ($LASTEXITCODE -ne 0) { Write-Host 'TYPE NOT FOUND'; continue }
+            $lines = @($src)
+            $hits = @($lines | Select-String -Pattern 'splash|plop|liquid|water|PlaySound|sounds/|Collision|FeetInLiquid|OnGameTick' -CaseSensitive:$false)
+            $indices = [System.Collections.Generic.HashSet[int]]::new()
+            foreach ($h in $hits) {
+              for ($i=[Math]::Max(0, $h.LineNumber-5);$i -le [Math]::Min($lines.Count-1,$h.LineNumber+6);$i++) { [void]$indices.Add($i) }
+            }
+            foreach ($i in @($indices | Sort-Object) | Select-Object -First 460) {Write-Host ("L$($i+1): " + $lines[$i])}
+            Write-Host "HITS: $($hits.Count)"
+          }
+          Write-Host '===== ASSET CONTAINERS ====='
+          Get-ChildItem "$game\assets" -Force -ErrorAction SilentlyContinue | Select-Object -First 25 -ExpandProperty Name | ForEach-Object {Write-Host $_}
+          Write-Host '===== SOUNDS IN SERVER ZIP ====='
+          Get-ChildItem $game -Recurse -File -ErrorAction SilentlyContinue | Where-Object {$_.Name -match '(splash|plop|sploosh|watersmall|waterdrop)' } | Select-Object -First 55 -ExpandProperty FullName | ForEach-Object {Write-Host $_}
