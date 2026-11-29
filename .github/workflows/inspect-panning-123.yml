@@ -28,9 +28,9 @@ jobs:
       shell: pwsh
       run: |
         $ErrorActionPreference = 'Stop'
-        dotnet tool install --global ilspycmd
+        dotnet tool install ilspycmd --tool-path "$env:RUNNER_TEMP\tools"
         if ($LASTEXITCODE -ne 0) {throw 'ilspy install failed'}
-        $ilspy = Join-Path $env:USERPROFILE '.dotnet\tools\ilspycmd.exe'
+        $ilspy = Join-Path $env:RUNNER_TEMP 'tools\ilspycmd.exe'
         $source = & $ilspy -t Vintagestory.GameContent.BlockPan "$env:VINTAGE_STORY\Mods\VSSurvivalMod.dll"
         if ($LASTEXITCODE -ne 0) {throw 'BlockPan decompile failed'}
         $p = Join-Path $env:RUNNER_TEMP 'pan.txt'
