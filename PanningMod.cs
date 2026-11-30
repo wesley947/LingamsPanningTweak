@@ -65,7 +65,7 @@ public class PanningModSystem : ModSystem
                 if (!isDrift && !isSounds && !isFrustration)
                     return TextCommandResult.Success(
                         "Usage: /panning drift [on|off], /panning sounds [on|off], "
-                        + "or /panning frustration [on|off|smallhurt|hurt|hurt2] (RC3 voice test)");
+                        + "or /panning frustration [on|off|smallhurt|hurt|hurt2] (test voices)");
 
                 var attributes = args.Caller.Player.Entity.WatchedAttributes;
 
