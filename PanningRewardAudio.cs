@@ -99,12 +99,12 @@ internal static class AudiblePanningRewardsPatch
             // own voice. No .debug command, damage, or animation is invoked.
             player.talkUtil?.Talk(reaction.Value);
             byEntity.World.Logger.Notification(
-                "[Panning Tweak RC3] Empty pans: " + streak.EmptyPans
+                "[Panning Tweak] Empty pans: " + streak.EmptyPans
                 + ", server voice: " + reaction.Value);
         }
         catch (Exception ex)
         {
-            byEntity.World.Logger.Warning("[Panning Tweak RC3] Frustration voice: " + ex.Message);
+            byEntity.World.Logger.Warning("[Panning Tweak] Frustration voice: " + ex.Message);
         }
     }
 
@@ -216,11 +216,11 @@ internal static class AudiblePanningRewardsPatch
                 // Temporary test-only diagnostic: confirms the audio branch
                 // was reached without touching the original reward item.
                 byEntity.World.Logger.Notification(
-                    "[Panning Tweak RC3] Reward rejected by inventory; vanilla medium sploosh requested (1.25x).");
+                    "[Panning Tweak] Reward rejected by inventory; vanilla medium sploosh requested (1.25x).");
             }
             catch (Exception ex)
             {
-                byEntity.World.Logger.Warning("[Panning Tweak RC3] Water reward splash: " + ex.Message);
+                byEntity.World.Logger.Warning("[Panning Tweak] Water reward splash: " + ex.Message);
             }
         }
 
