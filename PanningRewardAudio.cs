@@ -189,7 +189,7 @@ internal static class AudiblePanningRewardsPatch
         {
             try
             {
-                byEntity.World.PlaySoundFor(placement.Value, listener, 0.65f);
+                byEntity.World.PlaySoundFor(placement.Value, listener, 1.0f);
             }
             catch (Exception ex)
             {
